@@ -1,6 +1,17 @@
-# Quantum Tech Monopoly
+# 🎲 Quantum Tech Monopoly ⚛️
 
-This is our game project for CCST9077 - The Quantum Revolution. It is a Monopoly-style board game based on quantum technology. Players buy research sites, upgrade them, and collect rent. There are also event cards that introduce quantum science concepts during the game.
+Welcome to the quantum research district! 🚀  
+Buy labs, upgrade your sites, collect rent, and survive quantum events — all while learning real quantum ideas in a fun Monopoly-style board game.
+
+▶️ **Watch the presentation & live demo**: [https://youtu.be/A17WRq0vfJA](https://youtu.be/A17WRq0vfJA)
+
+🔬 Build your empire with QKD networks, quantum sensors, and computing labs  
+💸 Start with 1,500 Tech Credits and race to become the richest researcher  
+🃏 Face event cards about entanglement, decoherence, and media hype  
+📖 Click any site or open the Field Guide for plain-language science explanations  
+
+A local multiplayer browser game for 2–4 players (human or computer).  
+Made for CCST9077 – The Quantum Revolution. Let’s roll! 🎯
 
 ## Screenshots
 
