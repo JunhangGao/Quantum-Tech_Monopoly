@@ -2,5 +2,7 @@
   "name": "quantum-tech-monopoly",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test tests/game.test.js" }
+  "scripts": {
+    "test": "node --test tests/game.test.js"
+  }
 }
