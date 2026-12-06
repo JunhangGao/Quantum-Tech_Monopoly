@@ -4,8 +4,13 @@ import { assetValue, collect, settleRent } from './property.js';
 import { drawEvent, resolveEvent, tickEffects } from './events.js';
 
 export const Phase = Object.freeze({
-  SETUP: 'SETUP', AWAIT_ROLL: 'AWAIT_ROLL', MOVING: 'MOVING', RESOLVING: 'RESOLVING',
-  AWAIT_DECISION: 'AWAIT_DECISION', TURN_END: 'TURN_END', GAME_OVER: 'GAME_OVER',
+  SETUP: 'SETUP',
+  AWAIT_ROLL: 'AWAIT_ROLL',
+  MOVING: 'MOVING',
+  RESOLVING: 'RESOLVING',
+  AWAIT_DECISION: 'AWAIT_DECISION',
+  TURN_END: 'TURN_END',
+  GAME_OVER: 'GAME_OVER',
 });
 
 export class Game {
@@ -14,8 +19,12 @@ export class Game {
     this.data = data;
     this.random = random;
     this.players = makePlayers(players, data.rules.initialCash);
-    this.propertyById = Object.fromEntries(data.properties.map(property => [property.id, property]));
-    this.properties = Object.fromEntries(data.properties.map(({ id }) => [id, { propertyId: id, ownerId: null, level: 1 }]));
+    this.propertyById = Object.fromEntries(
+      data.properties.map((property) => [property.id, property])
+    );
+    this.properties = Object.fromEntries(
+      data.properties.map(({ id }) => [id, { propertyId: id, ownerId: null, level: 1 }])
+    );
     this.currentIndex = 0;
     this.round = 1;
     this.deck = shuffle(data.events, random);
@@ -30,16 +39,20 @@ export class Game {
     this.beginTurn();
   }
 
-  get current() { return this.players[this.currentIndex]; }
+  get current() {
+    return this.players[this.currentIndex];
+  }
 
   note(text) {
     this.log.push({ round: this.round, text });
   }
 
   removeEffects(matches, reason) {
-    this.effects = this.effects.filter(effect => {
+    this.effects = this.effects.filter((effect) => {
       if (!matches(effect)) return true;
-      this.note('An effect ended at ' + this.propertyById[effect.propertyId].name + ' (' + reason + ').');
+      this.note(
+        'An effect ended at ' + this.propertyById[effect.propertyId].name + ' (' + reason + ').'
+      );
       return false;
     });
   }
@@ -71,6 +84,7 @@ export class Game {
   step() {
     if (this.phase !== Phase.MOVING) return false;
     const player = this.current;
+    // 走过最后一格就回到起点，经过和正好停在起点都拿奖励。
     player.position = (player.position + 1) % this.data.board.length;
     if (player.position === 0) {
       player.cash += this.data.rules.startBonus;
@@ -103,6 +117,7 @@ export class Game {
         break;
       }
     }
+    // 有弹窗要确认时先等玩家操作，否则可以直接结束回合。
     this.phase = this.pending ? Phase.AWAIT_DECISION : Phase.TURN_END;
     return true;
   }
@@ -126,6 +141,7 @@ export class Game {
     if (this.phase !== Phase.AWAIT_DECISION) return false;
     const pending = this.pending;
     if (pending.kind === 'event') {
+      // 答题或下注后先显示结果，点继续才结束这次事件。
       if (pending.stage !== 'result') return resolveEvent(this, pending, choice);
       if (choice !== 'continue') return false;
     } else if (pending.kind === 'site') {
@@ -140,9 +156,20 @@ export class Game {
         this.current.cash -= pending.cost;
         if (buying) property.ownerId = this.current.id;
         else property.level += 1;
-        this.note(this.current.name + (buying ? ' acquired ' : ' upgraded ') + name + ' for ' + pending.cost + ' TC.');
+        this.note(
+          this.current.name +
+            (buying ? ' acquired ' : ' upgraded ') +
+            name +
+            ' for ' +
+            pending.cost +
+            ' TC.'
+        );
       } else {
-        this.note(this.current.name + ' passed on the ' + (pending.kind === 'buy' ? 'purchase.' : 'upgrade.'));
+        this.note(
+          this.current.name +
+            ' passed on the ' +
+            (pending.kind === 'buy' ? 'purchase.' : 'upgrade.')
+        );
       }
     }
     this.pending = null;
@@ -153,8 +180,9 @@ export class Game {
   endTurn() {
     if (this.phase !== Phase.TURN_END) return false;
     tickEffects(this, this.current);
-    const active = this.players.filter(player => !player.bankrupt);
+    const active = this.players.filter((player) => !player.bankrupt);
     const next = this.nextActive();
+    // 跳过破产玩家后，轮到名单前面的玩家才算进入下一轮。
     const wraps = next && this.players.indexOf(next) <= this.currentIndex;
     if (active.length <= 1 || (wraps && this.round >= this.data.rules.maxRounds)) {
       this.finish(active.length <= 1 ? 'survival' : 'round-limit');
@@ -167,16 +195,21 @@ export class Game {
   }
 
   finish(reason) {
-    const scores = this.players.map(player => {
+    const scores = this.players.map((player) => {
       const sites = assetValue(this, player);
       return { player, cash: player.cash, sites, total: player.cash + sites };
     });
-    scores.sort((a, b) => Number(a.player.bankrupt) - Number(b.player.bankrupt) || b.total - a.total);
+    scores.sort(
+      (a, b) => Number(a.player.bankrupt) - Number(b.player.bankrupt) || b.total - a.total
+    );
+    // 破产玩家不参与排名，没破产的玩家总资产相同就并列。
     scores.forEach((score, index) => {
       if (score.player.bankrupt) score.rank = null;
-      else score.rank = index > 0 && scores[index - 1].total === score.total ? scores[index - 1].rank : index + 1;
+      else
+        score.rank =
+          index > 0 && scores[index - 1].total === score.total ? scores[index - 1].rank : index + 1;
     });
-    this.result = { reason, scores, winners: scores.filter(score => score.rank === 1) };
+    this.result = { reason, scores, winners: scores.filter((score) => score.rank === 1) };
     this.phase = Phase.GAME_OVER;
     this.note('The game ended after round ' + this.round + '.');
   }

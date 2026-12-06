@@ -42,16 +42,36 @@ export function setTokenColor(marker, color) {
 }
 
 export const specialTiles = {
-  start: { icon: '↗', description: rules => 'Collect ' + rules.startBonus + ' TC when passing or landing here after the game starts.' },
-  event: { icon: '?', description: () => 'Draw a card and discover how a quantum concept affects this turn.' },
-  grant: { icon: '+', description: rules => 'The bank pays you ' + rules.grant + ' TC when you land here.' },
-  maintenance: { icon: '−', description: rules => 'Pay ' + rules.maintenance + ' TC to the bank when you land here.' },
-  rest: { icon: '○', description: () => 'No payment or decision. End your turn when you are ready.' },
+  start: {
+    icon: '↗',
+    description: (rules) =>
+      'Collect ' + rules.startBonus + ' TC when passing or landing here after the game starts.',
+  },
+  event: {
+    icon: '?',
+    description: () => 'Draw a card and discover how a quantum concept affects this turn.',
+  },
+  grant: {
+    icon: '+',
+    description: (rules) => 'The bank pays you ' + rules.grant + ' TC when you land here.',
+  },
+  maintenance: {
+    icon: '−',
+    description: (rules) => 'Pay ' + rules.maintenance + ' TC to the bank when you land here.',
+  },
+  rest: {
+    icon: '○',
+    description: () => 'No payment or decision. End your turn when you are ready.',
+  },
 };
 
 export const categoryNames = {
-  classical: 'Classical computing', sensing: 'Sensing', comms: 'Communications',
-  compute: 'Quantum computing', research: 'Research', theory: 'Theory',
+  classical: 'Classical computing',
+  sensing: 'Sensing',
+  comms: 'Communications',
+  compute: 'Quantum computing',
+  research: 'Research',
+  theory: 'Theory',
 };
 
 function coordinates(index) {
@@ -64,8 +84,9 @@ function coordinates(index) {
 export class BoardView {
   constructor(element, game, inspect) {
     this.element = element;
-    element.querySelectorAll('.tile').forEach(tile => tile.remove());
-    this.tiles = game.data.board.map(tile => {
+    element.querySelectorAll('.tile').forEach((tile) => tile.remove());
+    this.tiles = game.data.board.map((tile) => {
+      // 把格子编号换成 CSS 网格里的行和列。
       const [row, column] = coordinates(tile.index);
       const button = node('button', 'tile');
       button.type = 'button';
@@ -76,12 +97,20 @@ export class BoardView {
       const number = node('span', 'tile-num', String(tile.index).padStart(2, '0'));
       const ownerBadge = node('span', 'tile-owner');
       ownerBadge.setAttribute('aria-hidden', 'true');
-      const image = property ? art(game.data.assets[property.assetId]) :
-        node('span', 'tile-icon', specialTiles[tile.type].icon);
+      const image = property
+        ? art(game.data.assets[property.assetId])
+        : node('span', 'tile-icon', specialTiles[tile.type].icon);
       image.setAttribute('aria-hidden', 'true');
       const detail = node('span', 'tile-detail');
       const markers = node('span', 'tokens');
-      button.append(number, ownerBadge, image, node('span', 'tile-name', property?.shortName ?? tile.label), detail, markers);
+      button.append(
+        number,
+        ownerBadge,
+        image,
+        node('span', 'tile-name', property?.shortName ?? tile.label),
+        detail,
+        markers
+      );
       button.addEventListener('click', () => inspect(tile));
       element.append(button);
       return { button, tile, detail, ownerBadge, markers, property };
@@ -91,18 +120,21 @@ export class BoardView {
   render(game, follow = false) {
     const { rules } = game.data;
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const prevToken = follow && !reducedMotion
-      ? this.element.querySelector('.token[data-player="' + game.current.id + '"]')
-      : null;
+    const prevToken =
+      follow && !reducedMotion
+        ? this.element.querySelector('.token[data-player="' + game.current.id + '"]')
+        : null;
     const prevRect = prevToken?.getBoundingClientRect();
     let movedToken = null;
     let landedTile = null;
 
     for (const { button, tile, detail, ownerBadge, markers, property } of this.tiles) {
       const state = property && game.properties[property.id];
-      const owner = state && game.players.find(player => player.id === state.ownerId);
-      const visitors = game.players.filter(player => !player.bankrupt && player.position === tile.index);
-      const figures = visitors.map(player => {
+      const owner = state && game.players.find((player) => player.id === state.ownerId);
+      const visitors = game.players.filter(
+        (player) => !player.bankrupt && player.position === tile.index
+      );
+      const figures = visitors.map((player) => {
         const marker = token(player);
         marker.dataset.player = String(player.id);
         if (player === game.current && follow) {
@@ -117,17 +149,33 @@ export class BoardView {
       button.classList.toggle('occupied', visitors.includes(game.current));
       button.classList.toggle('owned', Boolean(owner));
 
-      const labels = { start: '+' + rules.startBonus + ' TC', grant: '+' + rules.grant + ' TC',
-        maintenance: '−' + rules.maintenance + ' TC', event: 'Draw card', rest: 'Free space' };
+      const labels = {
+        start: '+' + rules.startBonus + ' TC',
+        grant: '+' + rules.grant + ' TC',
+        maintenance: '−' + rules.maintenance + ' TC',
+        event: 'Draw card',
+        rest: 'Free space',
+      };
       ownerBadge.textContent = owner ? 'P' + owner.id + ' ' + '▪'.repeat(state.level) : '';
-      detail.textContent = owner ? 'Lv' + state.level + ' · ' + property.price + ' TC' :
-        property ? property.price + ' TC' : labels[tile.type];
+      detail.textContent = owner
+        ? 'Lv' + state.level + ' · ' + property.price + ' TC'
+        : property
+          ? property.price + ' TC'
+          : labels[tile.type];
       if (owner) button.style.setProperty('--owner-color', PLAYER_COLORS[owner.color]);
       else button.style.removeProperty('--owner-color');
-      const ownership = owner ? owner.name + ', level ' + state.level :
-        property ? 'Unowned, ' + property.price + ' Tech Credits' : labels[tile.type];
-      const presence = visitors.length ? ', here: ' + visitors.map(player => player.name).join(', ') : '';
-      button.setAttribute('aria-label', tile.index + '. ' + tile.label + ', ' + ownership + presence);
+      const ownership = owner
+        ? owner.name + ', level ' + state.level
+        : property
+          ? 'Unowned, ' + property.price + ' Tech Credits'
+          : labels[tile.type];
+      const presence = visitors.length
+        ? ', here: ' + visitors.map((player) => player.name).join(', ')
+        : '';
+      button.setAttribute(
+        'aria-label',
+        tile.index + '. ' + tile.label + ', ' + ownership + presence
+      );
     }
 
     if (follow) {
@@ -138,20 +186,27 @@ export class BoardView {
       if (right > visible.right) scroll.scrollLeft += right - visible.right + 8;
       if (left < visible.left) scroll.scrollLeft -= visible.left - left + 8;
 
+      // 棋子已经放到了新格子，用新旧位置的差做出移动动画。
       if (prevRect && movedToken && typeof movedToken.animate === 'function') {
         const nextRect = movedToken.getBoundingClientRect();
         const dx = prevRect.left - nextRect.left;
         const dy = prevRect.top - nextRect.top;
         if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
-          movedToken.animate([
-            { transform: `translate(${dx}px, ${dy}px) scale(1)` },
-            { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 20}px) scale(1.3)`, offset: 0.48 },
-            { transform: 'translate(0, 1px) scale(1.14, 0.86)', offset: 0.84 },
-            { transform: 'translate(0, 0) scale(1)' },
-          ], {
-            duration: 320,
-            easing: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)',
-          });
+          movedToken.animate(
+            [
+              { transform: `translate(${dx}px, ${dy}px) scale(1)` },
+              {
+                transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 20}px) scale(1.3)`,
+                offset: 0.48,
+              },
+              { transform: 'translate(0, 1px) scale(1.14, 0.86)', offset: 0.84 },
+              { transform: 'translate(0, 0) scale(1)' },
+            ],
+            {
+              duration: 320,
+              easing: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+            }
+          );
         }
       }
       if (landedTile && !reducedMotion) {

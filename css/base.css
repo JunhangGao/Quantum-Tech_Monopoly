@@ -1,8 +1,9 @@
+/* 把通用的字体和颜色放在这里，其他样式可以直接引用。 */
 :root {
   color-scheme: light;
-  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
-  --font-sans: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
 
   --ink: #1d2420;
   --ink-soft: #3a443e;
@@ -24,7 +25,7 @@
   --shadow-card: 0 2px 0 rgb(29 36 32 / 10%), 0 1px 3px rgb(29 36 32 / 6%);
   --shadow-raise: 0 3px 0 rgb(29 36 32 / 14%);
 
-  /* District / discipline colors (archival print palette) */
+  /* 棋盘格子和图例共用这组分类颜色。 */
   --cat-classical: #7d7972;
   --cat-sensing: #2a7b6f;
   --cat-comms: #2c6296;
@@ -33,8 +34,14 @@
   --cat-theory: #2b3a55;
 }
 
-*, *::before, *::after { box-sizing: border-box; }
-[hidden] { display: none !important; }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
 
 body {
   margin: 0;
@@ -49,23 +56,44 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-button, input, select { font: inherit; }
-button { cursor: pointer; }
-button:disabled { cursor: default; }
+button,
+input,
+select {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+}
 
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible,
-[tabindex="0"]:focus-visible {
+[tabindex='0']:focus-visible {
   outline: 2.5px solid var(--accent-terracotta);
   outline-offset: 2px;
 }
 
-a { color: var(--accent); text-underline-offset: 2px; }
-a:hover { color: var(--accent-terracotta); }
-p, h1, h2, h3 { margin: 0; }
-img { display: block; max-width: 100%; }
+a {
+  color: var(--accent);
+  text-underline-offset: 2px;
+}
+a:hover {
+  color: var(--accent-terracotta);
+}
+p,
+h1,
+h2,
+h3 {
+  margin: 0;
+}
+img {
+  display: block;
+  max-width: 100%;
+}
 
 main {
   width: min(100% - 40px, 1680px);
@@ -88,7 +116,9 @@ main {
   gap: 16px;
 }
 
-.header-inner { min-height: 56px; }
+.header-inner {
+  min-height: 56px;
+}
 
 .brand-lockup {
   display: flex;
@@ -104,7 +134,11 @@ main {
   flex: none;
 }
 
-.brand-emblem svg { width: 100%; height: 100%; display: block; }
+.brand-emblem svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
 
 .brand-text {
   display: flex;
@@ -114,9 +148,9 @@ main {
 
 .brand-kicker {
   font-family: var(--font-mono);
-  font-size: .64rem;
+  font-size: 0.64rem;
   font-weight: 700;
-  letter-spacing: .16em;
+  letter-spacing: 0.16em;
   color: var(--muted);
 }
 
@@ -125,19 +159,23 @@ main {
   font-size: 1.32rem;
   font-weight: 700;
   color: var(--ink);
-  letter-spacing: -.015em;
+  letter-spacing: -0.015em;
 }
 
 .site-footer {
   border-top: 1.5px solid var(--line);
   padding: 14px 0;
   color: var(--muted);
-  font-size: .79rem;
+  font-size: 0.79rem;
   font-family: var(--font-mono);
   margin-top: 22px;
 }
 
-nav { display: flex; align-items: center; gap: 4px; }
+nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
 
 .skip-link {
   position: fixed;
@@ -150,14 +188,18 @@ nav { display: flex; align-items: center; gap: 4px; }
   border: 1.5px solid var(--ink);
   font-weight: 700;
 }
-.skip-link:focus { transform: translateY(0); }
+.skip-link:focus {
+  transform: translateY(0);
+}
 
-.muted { color: var(--muted); }
+.muted {
+  color: var(--muted);
+}
 
 .eyebrow {
   font-family: var(--font-mono);
-  font-size: .7rem;
-  letter-spacing: .12em;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
   font-weight: 600;
   color: var(--accent);
   text-transform: uppercase;
@@ -170,5 +212,11 @@ nav { display: flex; align-items: center; gap: 4px; }
   box-shadow: var(--shadow-card);
 }
 
-.load-state { margin: 36px 0; padding: 24px; line-height: 1.55; }
-.load-state p { margin: 12px 0; }
+.load-state {
+  margin: 36px 0;
+  padding: 24px;
+  line-height: 1.55;
+}
+.load-state p {
+  margin: 12px 0;
+}

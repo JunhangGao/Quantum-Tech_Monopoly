@@ -3,11 +3,26 @@ import { BoardView, node } from './board.js';
 import { loadData } from './config.js';
 import { Game, Phase } from './game.js';
 import { PLAYER_COLORS, validatePlayers } from './player.js';
-import { actions, button, byId, decisionContent, guideContent, paintCity, playerFields,
-  renderPanels, renderTurn, resultsContent, rulesContent, showDialog, tileContent } from './ui.js';
+import {
+  actions,
+  button,
+  byId,
+  decisionContent,
+  guideContent,
+  paintCity,
+  playerFields,
+  renderPanels,
+  renderTurn,
+  resultsContent,
+  rulesContent,
+  showDialog,
+  tileContent,
+} from './ui.js';
 
 const roster = Object.keys(PLAYER_COLORS).map((color, index) => ({
-  color, name: 'Player ' + (index + 1), type: 'human',
+  color,
+  name: 'Player ' + (index + 1),
+  type: 'human',
 }));
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const modal = byId('dialog');
@@ -43,7 +58,7 @@ function startMusic() {
   if (!music) {
     const track = new Audio(data.assets.music);
     track.loop = true;
-    track.volume = 0.10;
+    track.volume = 0.1;
     music = track;
   }
   const track = music;
@@ -71,7 +86,7 @@ function show(name, settings) {
   dialogType = name;
   clearTimeout(timer);
   showDialog(settings);
-  // A decision dialog runs only the current computer's turn.
+  // 决策弹窗打开时，只有轮到电脑才会自动选择。
   schedule();
 }
 
@@ -108,17 +123,22 @@ function reset() {
   byId('log').replaceChildren();
   delete byId('log').dataset.count;
   byId('player-list').replaceChildren();
-  byId('board').querySelectorAll('.tile').forEach(tile => tile.remove());
+  byId('board')
+    .querySelectorAll('.tile')
+    .forEach((tile) => tile.remove());
   byId('play').hidden = true;
   byId('lobby').hidden = false;
   byId('lobby-title').focus();
 }
 
 function showResults() {
-  show('results', resultsContent(game, reset, () => {
-    hideDialog(false);
-    turnButton.focus({ preventScroll: true });
-  }));
+  show(
+    'results',
+    resultsContent(game, reset, () => {
+      hideDialog(false);
+      turnButton.focus({ preventScroll: true });
+    })
+  );
 }
 
 function roll() {
@@ -141,6 +161,7 @@ function resolve() {
 }
 
 function move() {
+  // 减少动画时不用等每一步，直接走完剩下的格子。
   do {
     game.step();
     render({ follow: true });
@@ -174,6 +195,7 @@ function endTurn() {
   }
 }
 
+// 按当前阶段安排走棋、落地结算或电脑操作。
 function schedule(delay) {
   clearTimeout(timer);
   if (!game || (dialogType && dialogType !== 'decision')) return;
@@ -198,11 +220,12 @@ function schedule(delay) {
   const currentGame = game;
   const wait = phase === Phase.MOVING && reducedMotion.matches ? 0 : (delay ?? defaultDelay);
   timer = setTimeout(() => {
+    // 如果已经换了一局，就不执行上一局安排的操作。
     if (game === currentGame) action();
   }, wait);
 }
 
-form.addEventListener('change', event => {
+form.addEventListener('change', (event) => {
   setSetupError('');
   if (event.target.name === 'count') {
     count = Number(event.target.value);
@@ -210,7 +233,7 @@ form.addEventListener('change', event => {
   }
 });
 form.addEventListener('input', () => setSetupError(''));
-form.addEventListener('submit', event => {
+form.addEventListener('submit', (event) => {
   event.preventDefault();
   if (!data || game) return;
   const players = roster.slice(0, count);
@@ -231,7 +254,7 @@ form.addEventListener('submit', event => {
   schedule();
 });
 
-turnButton.addEventListener('click', event => {
+turnButton.addEventListener('click', (event) => {
   if (!game || dialogType || event.detail > 1) return;
   if (game.phase === Phase.GAME_OVER) showResults();
   else if (game.current.type === 'human') {
@@ -241,10 +264,23 @@ turnButton.addEventListener('click', event => {
 });
 
 byId('new-button').addEventListener('click', () => {
-  show('restart', { title: 'Start a new game?', label: 'Game setup', content: [
-    node('p', '', game.phase === Phase.GAME_OVER ? 'Return to the player setup screen.' : 'The current game will end. You can set up new players.'),
-    actions(button('Back to board', () => hideDialog()), button('New game', reset, { primary: true })),
-  ] });
+  show('restart', {
+    title: 'Start a new game?',
+    label: 'Game setup',
+    content: [
+      node(
+        'p',
+        '',
+        game.phase === Phase.GAME_OVER
+          ? 'Return to the player setup screen.'
+          : 'The current game will end. You can set up new players.'
+      ),
+      actions(
+        button('Back to board', () => hideDialog()),
+        button('New game', reset, { primary: true })
+      ),
+    ],
+  });
 });
 byId('rules-button').addEventListener('click', () => info(rulesContent(data.rules)));
 byId('science-button').addEventListener('click', () => info(guideContent(data)));
@@ -262,7 +298,7 @@ byId('music-button').addEventListener('click', () => {
   else stopMusic();
   updateMusicControl();
 });
-modal.addEventListener('cancel', event => {
+modal.addEventListener('cancel', (event) => {
   event.preventDefault();
   if (dialogType !== 'decision') hideDialog();
 });
@@ -281,7 +317,8 @@ async function init() {
     updateMusicControl();
     byId('lobby').hidden = false;
   } catch (error) {
-    byId('load-message').textContent = error instanceof Error ? error.message : 'An unexpected error occurred.';
+    byId('load-message').textContent =
+      error instanceof Error ? error.message : 'An unexpected error occurred.';
     byId('load-error').hidden = false;
   } finally {
     byId('loading').hidden = true;

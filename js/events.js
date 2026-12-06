@@ -3,8 +3,8 @@ import { collect, portfolio } from './property.js';
 
 const targets = {
   owned: () => true,
-  quantum: property => !['classical', 'theory'].includes(property.category),
-  compute: property => property.category === 'compute',
+  quantum: (property) => !['classical', 'theory'].includes(property.category),
+  compute: (property) => property.category === 'compute',
 };
 
 export function effectSummary(effect) {
@@ -15,12 +15,17 @@ export function effectSummary(effect) {
 }
 
 export function tickEffects(game, player) {
+  // 租金倍率按地块主人的回合扣次数，生效的那一回合不扣。
   for (const effect of game.effects) {
-    if (effect.kind === 'modifier' && effect.ownerId === player.id && player.turns > effect.appliedOn) {
+    if (
+      effect.kind === 'modifier' &&
+      effect.ownerId === player.id &&
+      player.turns > effect.appliedOn
+    ) {
       effect.remaining -= 1;
     }
   }
-  game.removeEffects(effect => effect.remaining === 0, 'expired');
+  game.removeEffects((effect) => effect.remaining === 0, 'expired');
 }
 
 function addSiteEffect(game, card) {
@@ -31,17 +36,27 @@ function addSiteEffect(game, card) {
     return 'No eligible site or partner. There is no rent change.';
   }
   const effect = {
-    cardId: card.id, kind: card.effectType, propertyId: property.id, ownerId: player.id,
-    multiplier: card.multiplier, appliedOn: player.turns, remaining: card.duration,
-    partnerId: partner?.id, partnerName: partner?.name,
+    cardId: card.id,
+    kind: card.effectType,
+    propertyId: property.id,
+    ownerId: player.id,
+    multiplier: card.multiplier,
+    appliedOn: player.turns,
+    remaining: card.duration,
+    partnerId: partner?.id,
+    partnerName: partner?.name,
   };
-  const existing = game.effects.findIndex(item => item.cardId === card.id && item.propertyId === property.id);
+  // 同一张卡再次影响同一块地时，刷新效果而不是叠加。
+  const existing = game.effects.findIndex(
+    (item) => item.cardId === card.id && item.propertyId === property.id
+  );
   if (existing < 0) game.effects.push(effect);
   else game.effects[existing] = effect;
   return property.name + ' · ' + effectSummary(effect) + (existing < 0 ? '.' : ' (refreshed).');
 }
 
 export function drawEvent(game) {
+  // 抽过的事件牌先不放回，等整副抽完再重新洗牌。
   if (!game.deck.length) game.deck = shuffle(game.data.events, game.random);
   const card = game.deck.pop();
   const pending = { kind: 'event', card, stage: 'result', message: '' };
@@ -57,6 +72,7 @@ export function drawEvent(game) {
       pending.message = player.name + ' received ' + card.amount + ' TC.';
       break;
     case 'quiz':
+      // 先发一笔钱，答对可以留下，答错就要归还。
       player.cash += card.amount;
       if (!game.questionDeck.length) game.questionDeck = shuffle(card.questions, game.random);
       pending.question = game.questionDeck.pop();
@@ -78,8 +94,9 @@ export function resolveEvent(game, pending, choice) {
   if (stage === 'quiz' && ['true', 'false'].includes(choice)) {
     const correct = (choice === 'true') === question.answer;
     const paid = correct ? 0 : collect(game, player, card.amount, 'advance repayment');
-    message = correct ? 'Correct. You kept the ' + card.amount + ' TC advance.' :
-      'Incorrect. You returned ' + paid + ' TC.';
+    message = correct
+      ? 'Correct. You kept the ' + card.amount + ' TC advance.'
+      : 'Incorrect. You returned ' + paid + ' TC.';
   } else if (stage === 'risk' && ['take', 'pass'].includes(choice)) {
     if (choice === 'pass') {
       message = player.name + ' passed on the wager.';

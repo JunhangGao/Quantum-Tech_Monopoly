@@ -1,4 +1,3 @@
-
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import test from 'node:test';
@@ -10,9 +9,14 @@ import { validatePlayers } from '../js/player.js';
 import { assetValue, rentFor } from '../js/property.js';
 
 const files = ['board', 'properties', 'events', 'rules', 'sources', 'assets'];
-const data = validateData(Object.fromEntries(files.map(name => [
-  name, JSON.parse(readFileSync(new URL('../data/' + name + '.json', import.meta.url), 'utf8')),
-])));
+const data = validateData(
+  Object.fromEntries(
+    files.map((name) => [
+      name,
+      JSON.parse(readFileSync(new URL('../data/' + name + '.json', import.meta.url), 'utf8')),
+    ])
+  )
+);
 const roster = [
   { name: 'Ada', color: 'violet', type: 'human' },
   { name: 'Bell', color: 'blue', type: 'ai' },
@@ -21,13 +25,18 @@ const roster = [
 ];
 
 function create(count = 2, overrides = {}) {
-  return new Game({ ...data, rules: { ...data.rules, ...overrides } }, roster.slice(0, count), () => 0);
+  return new Game(
+    { ...data, rules: { ...data.rules, ...overrides } },
+    roster.slice(0, count),
+    () => 0
+  );
 }
 
+// 把棋子放在目标格的前一格，再固定掷出 1 点。
 function land(game, index, forcedCard) {
   game.current.position = (index + 23) % 24;
   game.random = () => 0;
-  if (forcedCard) game.deck = [data.events.find(event => event.id === forcedCard)];
+  if (forcedCard) game.deck = [data.events.find((event) => event.id === forcedCard)];
   assert.equal(game.roll(), true);
   assert.equal(game.step(), true);
   assert.equal(game.resolveLanding(), true);
@@ -52,21 +61,27 @@ test('C01 · 2–4 players and invalid setup checks', () => {
     assert.equal(game.players.length, count);
     assert.equal(game.current.name, 'Ada');
     assert.equal(game.phase, Phase.AWAIT_ROLL);
-    assert.ok(game.players.every(player => player.cash === 1500 && player.position === 0));
+    assert.ok(game.players.every((player) => player.cash === 1500 && player.position === 0));
   }
-  assert.match(validatePlayers(roster.map(player => ({ ...player, type: 'ai' }))), /human/);
+  assert.match(validatePlayers(roster.map((player) => ({ ...player, type: 'ai' }))), /human/);
   assert.match(validatePlayers([roster[0], { ...roster[1], name: ' ada ' }]), /different name/);
   assert.match(validatePlayers([roster[0], { ...roster[1], color: 'violet' }]), /different color/);
   assert.match(validatePlayers([roster[0], { ...roster[1], name: '  ' }]), /1–20/);
 });
 
 test('C02–C03 · wrap, Start bonus and once-only landing resolution', () => {
-  assert.equal(rollDie(() => 0), 1);
-  assert.equal(rollDie(() => 0.99999), 6);
+  assert.equal(
+    rollDie(() => 0),
+    1
+  );
+  assert.equal(
+    rollDie(() => 0.99999),
+    6
+  );
   const game = create();
   game.current.position = 22;
   game.random = () => 0.5;
-  game.deck = [data.events.find(card => card.effectType === 'credit')];
+  game.deck = [data.events.find((card) => card.effectType === 'credit')];
   assert.ok(game.roll());
   assert.equal(game.lastRoll, 4);
   assert.equal(game.roll(), false);
@@ -132,7 +147,7 @@ test('C06 · level multiplier, combined event multipliers and odd rent share', (
   game.effects.push(
     { kind: 'modifier', propertyId: 'classical', multiplier: 0.5, ownerId: 1, remaining: 2 },
     { kind: 'modifier', propertyId: 'classical', multiplier: 2, ownerId: 1, remaining: 2 },
-    { kind: 'share', propertyId: 'classical', ownerId: 1, partnerId: 2, remaining: 1 },
+    { kind: 'share', propertyId: 'classical', ownerId: 1, partnerId: 2, remaining: 1 }
   );
   assert.equal(rentFor(game, 'classical'), 30);
   game.effects.splice(1, 1);
@@ -141,7 +156,10 @@ test('C06 · level multiplier, combined event multipliers and odd rent share', (
   assert.equal(payer.cash, 1485);
   assert.equal(owner.cash, 1508);
   assert.equal(partner.cash, 1507);
-  assert.equal(game.effects.some(effect => effect.kind === 'share'), false);
+  assert.equal(
+    game.effects.some((effect) => effect.kind === 'share'),
+    false
+  );
 });
 
 test('C07 · sell assets clockwise, clear effects and skip a bankrupt player', () => {
@@ -246,7 +264,10 @@ test('C10 · twenty rounds, ties, no players and last player', () => {
     }
   }
   assert.equal(game.phase, Phase.GAME_OVER);
-  assert.deepEqual(game.result.scores.map(score => score.rank), [1, 1]);
+  assert.deepEqual(
+    game.result.scores.map((score) => score.rank),
+    [1, 1]
+  );
   assert.equal(game.result.winners.length, 2);
   assert.equal(game.roll(), false);
 
